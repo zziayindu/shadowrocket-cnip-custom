@@ -1,4 +1,5 @@
 # 变更记录（最新在上）
+# 2026-12-17 22:10 诊断 v6：格式按 URL 硬编码，报告 $argument 原始内容
 # 2026-12-17 22:05 诊断 v5 一次性版：browse/search/guide/next 四接口各测一种回填格式
 # 2026-12-17 22:00 诊断 v4：response 包裹格式回填测试
 # 2026-12-17 21:55 诊断 v3：空 body 回填测试 + 存储读写测试
@@ -9,7 +10,7 @@
 #!author=zziayindu
 #!category=诊断
 #!date=2026-12-17
-#!version=20261217.5
+#!version=20261217.6
 
 [Script]
 yt.test.browse = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/browse,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/zziayindu/shadowrocket-cnip-custom/main/modules/youtube-enhance/test/yt-test.js,argument="{\"format\":\"body\"}"
