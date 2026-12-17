@@ -16,6 +16,8 @@ YouTube / YouTube Music 去广告模块（Surge 格式，Shadowrocket 可用）�
 
 ## 审计结论（2026-12-17）
 
+逐行审计报告见同目录 `AUDIT.md`（两脚本美化后共 10,101 行通读，结论：未发现恶意或外泄逻辑，当前版本可安全使用，保留项逐条列在报告第 8 节）。
+
 - `youtube.response.js` 全文外部主机仅 github.com（protobuf 库注释链接），无 webhook、遥测、上报出口，无作者 Worker 地址。
 - 无 eval、动态加载等运行时下载新代码行为（静态检查；打包压缩代码未逐行反编译）。
 - SHA-256：`f98483d5f5017514f82502253c0db5ce2d4ffb7839887aa2cadc22666f5a7f12`（Scripts/youtube.response.js），与固定 commit 下载文件逐字节一致。
