@@ -1,4 +1,5 @@
 # 变更记录（最新在上）
+# 2026-12-17 21:55 诊断 v3：空 body 回填测试 + 存储读写测试
 # 2026-12-17 21:50 诊断 v2：报告 body 具体类型与 $persistentStore 是否存在
 # 2026-12-17 21:45 诊断模块：验证脚本是否执行、binary-body-mode 是否提供 bodyBytes。测完请禁用或删除。
 #!name=YT 脚本诊断（测完删）
@@ -6,10 +7,10 @@
 #!author=zziayindu
 #!category=诊断
 #!date=2026-12-17
-#!version=20261217.2
+#!version=20261217.3
 
 [Script]
-yt.test = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/browse,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/zziayindu/shadowrocket-cnip-custom/main/modules/youtube-enhance/test/yt-test.js
+yt.test = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/browse,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/zziayindu/shadowrocket-cnip-custom/main/modules/youtube-enhance/test/yt-test.js,argument="{\"captionLang\":\"off\",\"blockUpload\":true}"
 
 [MITM]
 hostname = %APPEND% youtubei.googleapis.com
