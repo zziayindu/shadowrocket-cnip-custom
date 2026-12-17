@@ -1,12 +1,14 @@
 #!name=Youtube (Music) Enhance 一键版
-#!desc=适用于 Youtube & Youtube Music 去广告。脚本引用本仓库审计过的固定版本，不跟上游实时更新。\n已去掉原版 initplayback 重定向到作者 Worker 的部分，播放请求不过第三方服务器。\n参数写死：屏蔽上传按钮、屏蔽选段按钮开启，Shorts 按钮保留，字幕翻译关闭。\n更安全的本地版见同目录 YouTube.Enhance.local.sgmodule。
+#!desc=适用于 Youtube & Youtube Music 去广告。脚本引用本仓库审计过的固定版本，不跟上游实时更新。\n已去掉原版 initplayback 重定向到作者 Worker 的部分，播放请求不过第三方服务器。\nMITM 只解密 youtubei.googleapis.com。\n更安全的本地版见同目录 YouTube.Enhance.local.sgmodule。
 #!author=Maasea (本地化: zziayindu)
 #!category=去广告
 #!date=2026-12-17
-#!version=20261217
+#!version=20261217.1
+#!arguments=屏蔽上传按钮:true,屏蔽选段按钮:true,屏蔽Shorts按钮:false,字幕翻译语言:off,启用调试模式:false
+#!arguments-desc=- 屏蔽参数：[true, false] \n- 翻译参数：[语言代码, off] \n\n1. 语言代码遵循 Google Translate Languages Codes, 当填入 off 时关闭翻译\n2. 开启调试模式用于输出更多日志\n3. 默认值与脚本内置默认一致；客户端不支持模块参数时自动用默认值
 
 [Script]
-youtube.response = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/(youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch|log_event|config))(\?(.*))?$,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/zziayindu/shadowrocket-cnip-custom/main/modules/youtube-enhance/Scripts/youtube.response.js,argument="{\"captionLang\":\"off\",\"blockUpload\":true,\"blockImmersive\":true,\"blockShorts\":false,\"debug\":false}"
+youtube.response = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/(youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch|log_event|config))(\?(.*))?$,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/zziayindu/shadowrocket-cnip-custom/main/modules/youtube-enhance/Scripts/youtube.response.js,argument="{\"captionLang\":\"{{{字幕翻译语言}}}\",\"blockUpload\":{{{屏蔽上传按钮}}},\"blockImmersive\":{{{屏蔽选段按钮}}},\"blockShorts\":{{{屏蔽Shorts按钮}}},\"debug\":{{{启用调试模式}}}}"
 
 [MITM]
 hostname = %APPEND% youtubei.googleapis.com
