@@ -1,17 +1,21 @@
 # 变更记录（最新在上）
+# 2026-12-17 22:05 诊断 v5 一次性版：browse/search/guide/next 四接口各测一种回填格式
 # 2026-12-17 22:00 诊断 v4：response 包裹格式回填测试
 # 2026-12-17 21:55 诊断 v3：空 body 回填测试 + 存储读写测试
 # 2026-12-17 21:50 诊断 v2：报告 body 具体类型与 $persistentStore 是否存在
 # 2026-12-17 21:45 诊断模块：验证脚本是否执行、binary-body-mode 是否提供 bodyBytes。测完请禁用或删除。
 #!name=YT 脚本诊断（测完删）
-#!desc=打开 YouTube 首页时弹一条通知，报告脚本是否执行、bodyBytes 是否存在。只读，不改响应。
+#!desc=四接口各测一种 $done 回填格式，通知汇总环境信息。测完禁用或删除。
 #!author=zziayindu
 #!category=诊断
 #!date=2026-12-17
-#!version=20261217.4
+#!version=20261217.5
 
 [Script]
-yt.test = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/browse,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/zziayindu/shadowrocket-cnip-custom/main/modules/youtube-enhance/test/yt-test.js,argument="{\"captionLang\":\"off\",\"blockUpload\":true}"
+yt.test.browse = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/browse,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/zziayindu/shadowrocket-cnip-custom/main/modules/youtube-enhance/test/yt-test.js,argument="{\"format\":\"body\"}"
+yt.test.search = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/search,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/zziayindu/shadowrocket-cnip-custom/main/modules/youtube-enhance/test/yt-test.js,argument="{\"format\":\"response-body\"}"
+yt.test.guide = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/guide,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/zziayindu/shadowrocket-cnip-custom/main/modules/youtube-enhance/test/yt-test.js,argument="{\"format\":\"bodyBytes\"}"
+yt.test.next = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/next,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/zziayindu/shadowrocket-cnip-custom/main/modules/youtube-enhance/test/yt-test.js,argument="{\"format\":\"response-bodyBytes\"}"
 
 [MITM]
 hostname = %APPEND% youtubei.googleapis.com
