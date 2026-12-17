@@ -6,6 +6,7 @@
 - 上游构建时间：UTC 2026-12-09 23:03:17
 - 本优化版：2026-12-10
 - 主文件：`sr_cnip_ad_custom.conf`（58,251 行，约 2.19 MB，58,130 条规则，无重复规则）
+- 精简版：`sr_cnip_custom.conf`（2026-12-17 新增，基于上游 `sr_cnip.conf`，不含广告过滤，约 430 条规则、19 KB；同样的自定义优化，YouTube 去广告靠 `modules/youtube-enhance` 模块）
 
 ## 怎么用
 
@@ -16,6 +17,12 @@
 
 ```
 https://raw.githubusercontent.com/zziayindu/shadowrocket-cnip-custom/main/sr_cnip_ad_custom.conf
+```
+
+精简版（不含广告过滤，配合 YouTube 去广告模块用）：
+
+```
+https://raw.githubusercontent.com/zziayindu/shadowrocket-cnip-custom/main/sr_cnip_custom.conf
 ```
 
 3. 点这个配置文件，选择「使用配置」

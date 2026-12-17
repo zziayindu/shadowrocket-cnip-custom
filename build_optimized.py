@@ -19,6 +19,9 @@ Optimizations (2026-12-10):
  6. update-url points to this repo's raw file.
  7. 2026-12-17: youtubei UDP reject at top of [Rule] so QUIC falls
     back to decryptable HTTPS for the YouTube adblock module.
+ 8. 2026-12-17: also build slim variant sr_cnip_custom.conf from
+    upstream sr_cnip.conf (no ad rules; YouTube ads handled by the
+    module in modules/youtube-enhance). Same custom blocks.
 """
 import re
 from pathlib import Path
@@ -47,8 +50,8 @@ DOMAIN-SUFFIX,support-china.apple-support.akadns.net,DIRECT
 """
 
 CUSTOM_PROXY = """# ===== 自定义优化 (2026-12-10, Ming) =====
-# 放在广告 Reject 列表之后、GEOIP 之前:
-# 1. 广告/追踪子域名 (如 ads.youtube.com、r.openai.com) 仍先被 Reject;
+# 放在 GEOIP 之前 (去广告版里即广告 Reject 列表之后):
+# 1. 去广告版里广告/追踪子域名 (如 ads.youtube.com) 仍先被 Reject;
 # 2. 主站仍先于 GEOIP,CN 命中 PROXY, 避免国外服务解析到国内 CDN IP
 #    后被误判 DIRECT。
 # --- Google / YouTube ---
@@ -106,91 +109,118 @@ CUSTOM_DIRECT_PATTERNS = {
     "support-china.apple-support.akadns.net",
 }
 
-lines = open(SRC, encoding="utf-8", errors="ignore").read().splitlines()
+def build(src, out_path, repo_raw, header):
+    lines = open(src, encoding="utf-8", errors="ignore").read().splitlines()
+    out = []
+    seen_rule = set()
+    removed_keyword = 0
+    removed_whatsapp_ip = 0
+    removed_dup = 0
+    inserted_direct = False
+    inserted_proxy = False
 
-# --- header: replace first 3 comment lines with custom header ---
-header = [
-    "# Shadowrocket CNIP + 去广告 优化版",
-    "# 上游: Johnshall/Shadowrocket-ADBlock-Rules-Forever sr_cnip_ad.conf",
-    "# 上游构建时间: UTC 2026-12-09 23:03:17",
-    "# 本优化版: 2026-12-10, 仓库 https://github.com/zziayindu/shadowrocket-cnip-custom",
-    "# 优化说明见 README.md; 自己加规则请改 GitHub 上这份文件, 不要在手机里直接改,",
-    "# 否则下次在手机上点“更新配置”会被覆盖。",
-    "",
-]
-
-out = []
-seen_rule = set()
-removed_keyword = 0
-removed_whatsapp_ip = 0
-removed_dup = 0
-inserted_direct = False
-inserted_proxy = False
-
-i = 0
-while i < len(lines):
-    line = lines[i]
-    # skip upstream header comments (first 3 lines)
-    if i < 3 and line.startswith("#"):
-        i += 1
-        continue
-    # update-url: upstream file has none; Shadowrocket-added one is not in
-    # the raw file, so add it in [General] after dns-server line
-    if line.startswith("dns-server ="):
-        out.append(line)
-        out.append(f"update-url = {REPO_RAW}")
-        i += 1
-        continue
-    # insert CUSTOM-DIRECT right after the [Rule] header block:
-    # anchor = first rule line ampproject.org
-    if not inserted_direct and line.startswith("DOMAIN-SUFFIX,ampproject.org"):
-        out.append(CUSTOM_DIRECT.rstrip("\n"))
-        out.append("")
-        inserted_direct = True
-    # insert CUSTOM-PROXY just before GEOIP,CN,DIRECT
-    if not inserted_proxy and line.startswith("GEOIP,CN,DIRECT"):
-        out.append(CUSTOM_PROXY.rstrip("\n"))
-        out.append("")
-        inserted_proxy = True
-    # remove broad keywords
-    if line.startswith("DOMAIN-KEYWORD,amazon,") or line.startswith("DOMAIN-KEYWORD,aws,"):
-        removed_keyword += 1
-        i += 1
-        continue
-    # remove broad WhatsApp IP ranges
-    if line.startswith("IP-CIDR,18.194.0.0/15,") or line.startswith("IP-CIDR,34.224.0.0/12,"):
-        removed_whatsapp_ip += 1
-        i += 1
-        continue
-    # drop upstream PROXY copies of domains now DIRECT at the top
-    # (first match wins, so the later PROXY copy would be dead anyway)
-    if line.startswith("DOMAIN-SUFFIX,"):
-        _pat = line.split("#")[0].strip().split(",")[1].lower()
-        if _pat in CUSTOM_DIRECT_PATTERNS:
-            removed_dup += 1
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        # skip upstream header comments (first 3 lines)
+        if i < 3 and line.startswith("#"):
             i += 1
             continue
-    # dedup rules: key = type + pattern lowercased (policy case-insensitive too)
-    if line.startswith(("DOMAIN-SUFFIX,", "DOMAIN-KEYWORD,", "IP-CIDR,", "IP-CIDR6,")):
-        parts = line.split("#")[0].strip().split(",")
-        if len(parts) >= 3:
-            key = (parts[0].upper(), parts[1].lower())
-            if key in seen_rule:
+        # update-url: upstream file has none; add it in [General]
+        # after dns-server line
+        if line.startswith("dns-server ="):
+            out.append(line)
+            out.append(f"update-url = {repo_raw}")
+            i += 1
+            continue
+        # insert CUSTOM-DIRECT right after the [Rule] header block:
+        # anchor = first rule line ampproject.org
+        if not inserted_direct and line.startswith("DOMAIN-SUFFIX,ampproject.org"):
+            out.append(CUSTOM_DIRECT.rstrip("\n"))
+            out.append("")
+            inserted_direct = True
+        # insert CUSTOM-PROXY just before GEOIP,CN,DIRECT
+        if not inserted_proxy and line.startswith("GEOIP,CN,DIRECT"):
+            out.append(CUSTOM_PROXY.rstrip("\n"))
+            out.append("")
+            inserted_proxy = True
+        # remove broad keywords
+        if line.startswith("DOMAIN-KEYWORD,amazon,") or line.startswith("DOMAIN-KEYWORD,aws,"):
+            removed_keyword += 1
+            i += 1
+            continue
+        # remove broad WhatsApp IP ranges
+        if line.startswith("IP-CIDR,18.194.0.0/15,") or line.startswith("IP-CIDR,34.224.0.0/12,"):
+            removed_whatsapp_ip += 1
+            i += 1
+            continue
+        # drop upstream PROXY copies of domains now DIRECT at the top
+        if line.startswith("DOMAIN-SUFFIX,"):
+            _pat = line.split("#")[0].strip().split(",")[1].lower()
+            if _pat in CUSTOM_DIRECT_PATTERNS:
                 removed_dup += 1
                 i += 1
                 continue
-            seen_rule.add(key)
-    out.append(line)
-    i += 1
+        # dedup rules: key = type + pattern lowercased
+        if line.startswith(("DOMAIN-SUFFIX,", "DOMAIN-KEYWORD,", "IP-CIDR,", "IP-CIDR6,")):
+            parts = line.split("#")[0].strip().split(",")
+            if len(parts) >= 3:
+                key = (parts[0].upper(), parts[1].lower())
+                if key in seen_rule:
+                    removed_dup += 1
+                    i += 1
+                    continue
+                seen_rule.add(key)
+        out.append(line)
+        i += 1
 
-assert inserted_direct, "CUSTOM-DIRECT not inserted"
-assert inserted_proxy, "CUSTOM-PROXY not inserted"
-assert removed_keyword == 2, f"keyword removed={removed_keyword}"
-assert removed_whatsapp_ip == 2, f"whatsapp ip removed={removed_whatsapp_ip}"
+    assert inserted_direct, "CUSTOM-DIRECT not inserted"
+    assert inserted_proxy, "CUSTOM-PROXY not inserted"
+    assert removed_keyword == 2, f"keyword removed={removed_keyword}"
+    assert removed_whatsapp_ip == 2, f"whatsapp ip removed={removed_whatsapp_ip}"
 
-final = header + out
-OUT.write_text("\n".join(final) + "\n", encoding="utf-8")
-print(f"upstream lines: {len(lines)}")
-print(f"output lines: {len(final)}")
-print(f"removed keyword: {removed_keyword}, whatsapp IP: {removed_whatsapp_ip}, dups: {removed_dup}")
-print(f"size: {OUT.stat().st_size/1024/1024:.2f} MB")
+    final = header + out
+    out_path.write_text("\n".join(final) + "\n", encoding="utf-8")
+    print(f"{out_path.name}: upstream {len(lines)} lines -> output {len(final)} lines, "
+          f"removed keyword {removed_keyword}, whatsapp IP {removed_whatsapp_ip}, "
+          f"dups {removed_dup}, size {out_path.stat().st_size/1024:.0f} KB")
+
+
+UPSTREAM = Path("/home/hatch/workspace/shadowrocket-rules-upstream")
+REPO = Path("/home/hatch/workspace/shadowrocket-cnip-custom")
+RAW = "https://raw.githubusercontent.com/zziayindu/shadowrocket-cnip-custom/main"
+
+build(
+    UPSTREAM / "sr_cnip_ad.conf",
+    REPO / "sr_cnip_ad_custom.conf",
+    f"{RAW}/sr_cnip_ad_custom.conf",
+    [
+        "# 变更记录（最新在上）",
+        "# 2026-12-17 21:35 构建脚本改为同时产出去广告版与精简版，注释措辞统一，规则不变",
+        "# 2026-12-17 21:00 [Rule] 最前面加 youtubei UDP 阻断，逼 QUIC 回落 HTTPS，配合 YouTube 去广告模块",
+        "# Shadowrocket CNIP + 去广告 优化版",
+        "# 上游: Johnshall/Shadowrocket-ADBlock-Rules-Forever sr_cnip_ad.conf",
+        "# 上游构建时间: UTC 2026-12-09 23:03:17",
+        "# 本优化版: 2026-12-10, 仓库 https://github.com/zziayindu/shadowrocket-cnip-custom",
+        "# 优化说明见 README.md; 自己加规则请改 GitHub 上这份文件, 不要在手机里直接改,",
+        "# 否则下次在手机上点“更新配置”会被覆盖。",
+        "",
+    ],
+)
+
+build(
+    UPSTREAM / "sr_cnip.conf",
+    REPO / "sr_cnip_custom.conf",
+    f"{RAW}/sr_cnip_custom.conf",
+    [
+        "# 变更记录（最新在上）",
+        "# 2026-12-17 21:35 首版精简配置: 上游 sr_cnip.conf (不含广告过滤) 加同样自定义优化, YouTube 去广告靠模块",
+        "# Shadowrocket CNIP 精简版 (不含广告过滤)",
+        "# 上游: Johnshall/Shadowrocket-ADBlock-Rules-Forever sr_cnip.conf",
+        "# 上游构建时间: UTC 2026-12-09 23:03:17",
+        "# 本优化版: 2026-12-17, 仓库 https://github.com/zziayindu/shadowrocket-cnip-custom",
+        "# 优化说明见 README.md; 自己加规则请改 GitHub 上这份文件, 不要在手机里直接改,",
+        "# 否则下次在手机上点“更新配置”会被覆盖。",
+        "",
+    ],
+)
