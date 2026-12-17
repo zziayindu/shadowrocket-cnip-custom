@@ -1,0 +1,19 @@
+# 变更记录（最新在上）
+# 2026-12-17 22:15 诊断模块：响应脚本换包装版，报告回填长度与脚本日志。测完删，恢复正式模块。
+#!name=YT 去广告诊断（测完删）
+#!desc=与正式模块相同，仅响应脚本加诊断垫片弹通知。测完禁用或删除。
+#!author=zziayindu
+#!category=诊断
+#!date=2026-12-17
+#!version=20261217.1
+
+[Rule]
+AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP)),REJECT-NO-DROP
+
+[Script]
+youtube.response = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/(youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch|log_event|config))(\?(.*))?$,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://cdn.jsdelivr.net/gh/zziayindu/shadowrocket-cnip-custom@main/modules/youtube-enhance/test/yt-response-debug.js
+youtube.request.init = type=http-request,pattern=^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback.+&ack.*,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://cdn.jsdelivr.net/gh/zziayindu/shadowrocket-cnip-custom@main/modules/youtube-enhance/Scripts/youtube.request.js
+youtube.request.log_event = type=http-request,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/log_event,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://cdn.jsdelivr.net/gh/zziayindu/shadowrocket-cnip-custom@main/modules/youtube-enhance/Scripts/youtube.request.js
+
+[MITM]
+hostname = %APPEND% youtubei.googleapis.com, *.googlevideo.com
