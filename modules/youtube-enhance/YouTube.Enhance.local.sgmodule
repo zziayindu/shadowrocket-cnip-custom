@@ -1,23 +1,24 @@
 # 变更记录（最新在上）
+# 2026-12-17 21:30 参数改回写死（小火箭不支持 arguments 模板）；加回 request 脚本但禁用作者 Worker 重定向，initplayback 走空响应回退 v1/player；MITM 追加 *.googlevideo.com
 # 2026-12-17 20:54 文件头加变更记录注释，方便查看变更
 # 2026-12-17 20:52 加 youtubei UDP 阻断规则，逼 QUIC 回落到可解密的 HTTPS，否则脚本看不到流量、去广告不生效
 # 2026-12-17 19:04 采用原版 arguments 参数（屏蔽按钮/字幕翻译/调试），默认值与写死版一致
 # 2026-12-17 18:53 首版：脚本固定审计版本，删除作者 Worker 重定向规则，MITM 只留 youtubei.googleapis.com
 #!name=Youtube (Music) Enhance 本地版
-#!desc=适用于 Youtube & Youtube Music 去广告。脚本为本地文件 (Scripts/youtube.response.js)，已审计固定版本，不联网更新。\n已去掉原版 initplayback 重定向到作者 Worker 的部分，播放请求不过第三方服务器。\nMITM 只解密 youtubei.googleapis.com。
+#!desc=适用于 Youtube & Youtube Music 去广告。脚本为本地文件 (Scripts/youtube.response.js)，已审计固定版本，不联网更新。\n已去掉原版 initplayback 重定向到作者 Worker 的部分，播放请求不过第三方服务器。\nMITM 解密 youtubei.googleapis.com 与 *.googlevideo.com。
 #!author=Maasea (本地化: Ming)
 #!category=去广告
 #!date=2026-12-17
-#!version=local-20261217.3
-#!arguments=屏蔽上传按钮:true,屏蔽选段按钮:true,屏蔽Shorts按钮:false,字幕翻译语言:off,启用调试模式:false
-#!arguments-desc=- 屏蔽参数：[true, false] \n- 翻译参数：[语言代码, off] \n\n1. 语言代码遵循 Google Translate Languages Codes, 当填入 off 时关闭翻译\n2. 开启调试模式用于输出更多日志\n3. 默认值与脚本内置默认一致；客户端不支持模块参数时自动用默认值
+#!version=local-20261217.4
 
 [Rule]
 # 阻断 youtubei 的 UDP，让 QUIC 回落到可解密的 HTTPS，否则脚本看不到流量
 AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP)),REJECT-NO-DROP
 
 [Script]
-youtube.response = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/(youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch|log_event|config))(\?(.*))?$,requires-body=1,max-size=-1,binary-body-mode=1,script-path=Scripts/youtube.response.js,argument="{\"captionLang\":\"{{{字幕翻译语言}}}\",\"blockUpload\":{{{屏蔽上传按钮}}},\"blockImmersive\":{{{屏蔽选段按钮}}},\"blockShorts\":{{{屏蔽Shorts按钮}}},\"debug\":{{{启用调试模式}}}}"
+youtube.response = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/(youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch|log_event|config))(\?(.*))?$,requires-body=1,max-size=-1,binary-body-mode=1,script-path=Scripts/youtube.response.js,argument="{\"captionLang\":\"off\",\"blockUpload\":true,\"blockImmersive\":true,\"blockShorts\":false,\"debug\":false}"
+youtube.request.init = type=http-request,pattern=^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback.+&ack.*,requires-body=1,max-size=-1,binary-body-mode=1,script-path=Scripts/youtube.request.js,argument="{\"captionLang\":\"off\"}"
+youtube.request.log_event = type=http-request,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/log_event,requires-body=1,max-size=-1,binary-body-mode=1,script-path=Scripts/youtube.request.js
 
 [MITM]
-hostname = %APPEND% youtubei.googleapis.com
+hostname = %APPEND% youtubei.googleapis.com, *.googlevideo.com
