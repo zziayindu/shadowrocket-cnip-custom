@@ -17,6 +17,8 @@ Optimizations (2026-12-10):
  5. Deduplicate identical rules (first occurrence wins in
     Shadowrocket, later duplicates are dead).
  6. update-url points to this repo's raw file.
+ 7. 2026-12-17: youtubei UDP reject at top of [Rule] so QUIC falls
+    back to decryptable HTTPS for the YouTube adblock module.
 """
 import re
 from pathlib import Path
@@ -29,6 +31,10 @@ CUSTOM_DIRECT = """# ===== 自定义优化 (2026-12-10, Ming) =====
 # 放在最前面: Shadowrocket 按顺序匹配, 先命中先生效。
 # 下面这些中国服务 / 中国 CDN 必须先于上游的 PROXY 规则命中,
 # 否则会被 DOMAIN-KEYWORD amazon/aws 和苹果 CDN 的 PROXY 规则抢走。
+# --- YouTube 去广告 (2026-12-17) ---
+# 阻断 youtubei 的 UDP，逼 QUIC 回落到可解密的 HTTPS；必须放在最前面，
+# 否则 googleapis.com 的 PROXY 规则先命中，QUIC 直接走节点，模块脚本看不到流量。
+AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP)),REJECT-NO-DROP
 # --- 中国区服务直连 ---
 DOMAIN-SUFFIX,amazon.cn,DIRECT
 DOMAIN-SUFFIX,amazonaws.com.cn,DIRECT
