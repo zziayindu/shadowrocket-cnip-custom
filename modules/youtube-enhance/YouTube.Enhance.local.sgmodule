@@ -1,0 +1,12 @@
+#!name=Youtube (Music) Enhance 本地版
+#!desc=适用于 Youtube & Youtube Music 去广告。脚本为本地文件 (Scripts/youtube.response.js)，已审计固定版本，不联网更新。\n已去掉原版 initplayback 重定向到作者 Worker 的部分，播放请求不过第三方服务器。\n参数写死：屏蔽上传按钮、屏蔽选段按钮开启，Shorts 按钮保留，字幕翻译关闭。
+#!author=Maasea (本地化: Ming)
+#!category=去广告
+#!date=2026-12-17
+#!version=local-20261217
+
+[Script]
+youtube.response = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/(youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch|log_event|config))(\?(.*))?$,requires-body=1,max-size=-1,binary-body-mode=1,script-path=Scripts/youtube.response.js,argument="{\"captionLang\":\"off\",\"blockUpload\":true,\"blockImmersive\":true,\"blockShorts\":false,\"debug\":false}"
+
+[MITM]
+hostname = %APPEND% youtubei.googleapis.com
