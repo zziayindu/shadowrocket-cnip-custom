@@ -10,6 +10,7 @@ YouTube / YouTube Music 去广告模块（Surge 格式，Shadowrocket 可用）�
 - MITM 范围从 `youtubei.googleapis.com` + `*.googlevideo.com` 缩小为仅 `youtubei.googleapis.com`。
 - 脚本固定审计版本，不跟上游 master 实时更新；更新时先审计再发布，版本号和哈希同步更新。
 - 参数可调（同原版 arguments）：屏蔽上传按钮、屏蔽选段按钮默认开启，Shorts 按钮默认保留，字幕翻译默认关闭，在模块参数里改。默认值与脚本内置默认一致，客户端不支持模块参数时脚本自动用默认值，不会失效。
+- 模块带一条规则阻断 youtubei.googleapis.com 的 UDP，逼 YouTube App 的 QUIC 回落到可解密的 HTTPS；不加这条，App 走 QUIC 时脚本看不到流量，去广告不生效（2026-12-17 实测补上）。
 
 代价：去掉 initplayback 处理后，部分贴片广告形式可能去不干净。
 
