@@ -1,15 +1,42 @@
 // 变更记录（最新在上）
-// 2026-12-17 22:15 诊断包装版：原 youtube.response.js 前加垫片，拦截 $done 与 console.log 并弹通知报告，定位脚本在哪一步退出。测完删。
+// 2026-12-17 22:20 诊断包装版 v2：一次性全量日志，拦截 $done/console/$persistentStore/$notification，通知汇总入口、出口、耗时、存储操作、日志、argument 原文。测完删。
 (function () {
+  var t0 = Date.now();
   var origDone = $done;
   var origLog = console.log;
+  var origErr = console.error;
+  var endpoint = ($request.url || "").split("?")[0].split("/").slice(-1)[0];
   var origLen = typeof $response !== "undefined" && $response.body ? $response.body.length : -1;
-  var logs = [];
+  var logs = [], storeOps = [], notes = [];
   console.log = function () {
-    var s = Array.prototype.join.call(arguments, " ");
-    logs.push(String(s).slice(0, 120));
+    logs.push("LOG:" + Array.prototype.join.call(arguments, " ").slice(0, 200));
     origLog.apply(console, arguments);
   };
+  console.error = function () {
+    logs.push("ERR:" + Array.prototype.join.call(arguments, " ").slice(0, 200));
+    origErr.apply(console, arguments);
+  };
+  try {
+    var origRead = $persistentStore.read;
+    var origWrite = $persistentStore.write;
+    $persistentStore.read = function (k) {
+      var v = origRead.call($persistentStore, k);
+      storeOps.push("read " + k + "=" + (v == null ? "null" : String(v).length + "chars"));
+      return v;
+    };
+    $persistentStore.write = function (v, k) {
+      var r = origWrite.call($persistentStore, v, k);
+      storeOps.push("write " + k + "=" + String(v).length + "chars->" + r);
+      return r;
+    };
+  } catch (e) { storeOps.push("storeWrapErr:" + e.message); }
+  try {
+    var origPost = $notification.post;
+    $notification.post = function (t, s, b, o) {
+      notes.push("notify:" + t + "/" + s + "/" + b);
+      return origPost.call($notification, t, s, b, o);
+    };
+  } catch (e) {}
   $done = function (arg) {
     var outLen = -1, keys = "none";
     try {
@@ -18,10 +45,18 @@
         var b = arg.body || arg.bodyBytes || (arg.response && (arg.response.body || arg.response.bodyBytes));
         if (b) outLen = b.length;
       }
-    } catch (e) {}
-    $notification.post("YT 去广告脚本诊断",
-      ($request.url || "").split("?")[0].split("/").slice(-1)[0] + " 原长 " + origLen + " -> 回填 " + outLen,
-      "doneKeys:" + keys + (logs.length ? " / log:" + logs.join(" | ") : " / 无log"));
+    } catch (e) { keys = "doneErr:" + e.message; }
+    var h = $response.headers || {};
+    var lines = [
+      "接口:" + endpoint + " 状态:" + $response.status + " 耗时:" + (Date.now() - t0) + "ms",
+      "原长:" + origLen + " 回填:" + outLen + " doneKeys:" + keys,
+      "ctype:" + (h["Content-Type"] || h["content-type"] || "-"),
+      "argument:" + typeof $argument + " " + String($argument).slice(0, 80),
+      "存储:" + (storeOps.length ? storeOps.join(" | ") : "无操作"),
+      "日志:" + (logs.length ? logs.join(" | ") : "无"),
+      "脚本通知:" + (notes.length ? notes.join(" | ") : "无")
+    ];
+    origPost.call($notification, "YT 全量诊断 " + endpoint, "原长 " + origLen + " -> 回填 " + outLen, lines.join("\n"));
     origDone(arg);
   };
 })();
