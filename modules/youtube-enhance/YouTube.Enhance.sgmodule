@@ -1,4 +1,5 @@
 # 变更记录（最新在上）
+# 2026-12-17 22:20 脚本 decodeParams 容错空 argument（小火箭无 argument 传空字符串，原版解析抛错退出）
 # 2026-12-17 22:10 删除 script argument：小火箭传入的 argument 带反斜杠转义，脚本 JSON.parse 抛错后原样放行，广告删不掉；参数与脚本内置默认值一致，删掉不影响效果
 # 2026-12-17 21:30 参数改回写死（小火箭不支持 arguments 模板）；加回 request 脚本但禁用作者 Worker 重定向，initplayback 走空响应回退 v1/player；MITM 追加 *.googlevideo.com
 # 2026-12-17 20:54 文件头加变更记录注释，方便查看变更
@@ -10,7 +11,7 @@
 #!author=Maasea (本地化: zziayindu)
 #!category=去广告
 #!date=2026-12-17
-#!version=20261217.5
+#!version=20261217.6
 
 [Rule]
 # 阻断 youtubei 的 UDP，让 QUIC 回落到可解密的 HTTPS，否则脚本看不到流量
