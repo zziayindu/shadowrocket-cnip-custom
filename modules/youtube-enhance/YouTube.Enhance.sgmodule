@@ -1,9 +1,14 @@
+# 变更记录（最新在上）
+# 2026-12-17 20:54 文件头加变更记录注释，方便查看变更
+# 2026-12-17 20:52 加 youtubei UDP 阻断规则，逼 QUIC 回落到可解密的 HTTPS，否则脚本看不到流量、去广告不生效
+# 2026-12-17 19:04 采用原版 arguments 参数（屏蔽按钮/字幕翻译/调试），默认值与写死版一致
+# 2026-12-17 18:53 首版：脚本固定审计版本，删除作者 Worker 重定向规则，MITM 只留 youtubei.googleapis.com
 #!name=Youtube (Music) Enhance 一键版
 #!desc=适用于 Youtube & Youtube Music 去广告。脚本引用本仓库审计过的固定版本，不跟上游实时更新。\n已去掉原版 initplayback 重定向到作者 Worker 的部分，播放请求不过第三方服务器。\nMITM 只解密 youtubei.googleapis.com。\n更安全的本地版见同目录 YouTube.Enhance.local.sgmodule。
 #!author=Maasea (本地化: zziayindu)
 #!category=去广告
 #!date=2026-12-17
-#!version=20261217.2
+#!version=20261217.3
 #!arguments=屏蔽上传按钮:true,屏蔽选段按钮:true,屏蔽Shorts按钮:false,字幕翻译语言:off,启用调试模式:false
 #!arguments-desc=- 屏蔽参数：[true, false] \n- 翻译参数：[语言代码, off] \n\n1. 语言代码遵循 Google Translate Languages Codes, 当填入 off 时关闭翻译\n2. 开启调试模式用于输出更多日志\n3. 默认值与脚本内置默认一致；客户端不支持模块参数时自动用默认值
 
